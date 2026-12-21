@@ -15,6 +15,8 @@ These files hold no personal data, so they are safe on GitHub Pages.
 ## 2. Add it to your iPhone home screen
 
 Open the address in **Safari** → **Share** → **Add to Home Screen** → **Add**. Your picture is the icon.
+The icon opens the app full screen, without Safari. (A Shortcuts "Open URLs" icon always opens Safari, so don't use that.)
+The home-screen app keeps its own data, separate from Safari. To move data across, use Settings → Backup.
 
 ## 3. Turn on Face ID
 
@@ -26,15 +28,17 @@ Open the address in **Safari** → **Share** → **Add to Home Screen** → **Ad
 
 ## Apple Pay with your Revolut card
 
-The automation (app: Settings → Apple Pay) sends the shop name with each payment.
-The app recognises common Malta shops (fuel stations, supermarkets, cafés, Bolt, cinemas and more).
-New shops are marked "to review": pick a category once and the app remembers that shop.
+Each Wallet payment is saved in the background by a Shortcuts automation; nothing pops up.
+Open the app and tap **Import** (wallet icon at the top), then **Allow Paste**.
 
-## Sharing with friends
+Automation (Shortcuts → Automation → + → Transaction / Wallet → your card → Run Immediately → New Blank Automation):
+1. **Text**: `[Shortcut Input → Amount]|[Shortcut Input → Merchant]|[Current Date]` (Current Date format: ISO 8601)
+2. **Append to Text File**: path `Budget/payments.txt`, Make New Line on
+3. **Get File**: Show Document Picker off, path `Budget/payments.txt`
+4. **Copy to Clipboard**
 
-Send them your github.io address. The app starts blank for everyone: each person enters
-their own income, bills and loans, and it is saved only on their own phone.
-Nobody can see anyone else's data.
+Already-imported payments are skipped. The app recognises common Malta shops; new shops appear under
+"New shops to sort", and once you pick a category the app remembers that shop.
 
 ## Updating later
 

@@ -7,6 +7,10 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b2230">
 <meta name="apple-mobile-web-app-title" content="Budget">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <script>try{const k=JSON.parse(localStorage.getItem("budget-look")||"{}");if(k.skin&&k.skin!=="ocean")document.documentElement.dataset.skin=k.skin;if(k.mode&&k.mode!=="auto")document.documentElement.dataset.theme=k.mode}catch{}</script>
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -26,7 +30,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,-apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);touch-action:manipulation;overscroll-behavior-y:none;color:var(--ink);font:16px/1.5 Inter,-apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{margin:0;line-height:1.15;font-weight:700;letter-spacing:-.01em}
 h1{font-size:28px}h2{font-size:19px}h3{font-size:16px}
 .num,.amt{font-variant-numeric:tabular-nums}
@@ -184,6 +189,7 @@ input[type=range]{padding:0;min-height:44px;accent-color:var(--acc);background:n
 <div class="top">
   <h1 class="grow" id="viewTitle">Home</h1>
   <div class="mpick"><button id="mPrev" aria-label="Previous month">‹</button><span id="mLbl"></span><button id="mNext" aria-label="Next month">›</button></div>
+  <button class="ibtn" id="apImport" title="Import Apple Pay payments" aria-label="Import Apple Pay payments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14h.01"/></svg><span>Import</span></button>
   <button class="btn pri" id="quickAdd">+ Expense</button>
 </div>
 
@@ -502,7 +508,8 @@ input[type=range]{padding:0;min-height:44px;accent-color:var(--acc);background:n
         <div><span class="dot">2</span><span>On <b>github.com</b>, sign in and tap <b>+</b> → <b>New repository</b>. Name it <b>budget</b>, choose <b>Public</b>, then <b>Create repository</b>.</span></div>
         <div><span class="dot">3</span><span>Tap <b>uploading an existing file</b> (or <b>Add file → Upload files</b>), add all five files, then <b>Commit changes</b>.</span></div>
         <div><span class="dot">4</span><span>Open <b>Settings → Pages</b>. Under Source pick <b>Deploy from a branch</b>, branch <b>main</b>, folder <b>/ (root)</b>, then <b>Save</b>. After a minute or two your address appears at the top, like <b>yourname.github.io/budget</b>.</span></div>
-        <div><span class="dot">5</span><span>Open that address in <b>Safari</b> on your iPhone → <b>Share</b> → <b>Add to Home Screen</b> → <b>Add</b>.</span></div>
+        <div><span class="dot">5</span><span>Open that address in <b>Safari</b> on your iPhone → <b>Share</b> → <b>Add to Home Screen</b> → <b>Add</b>. The icon opens the app full screen, without Safari. Delete any older Shortcuts icon for it, because those always open Safari.</span></div>
+        <div><span class="dot">6</span><span>The home-screen app keeps its own data, separate from Safari. If you already entered things in Safari, copy a backup code there (Settings → Backup) and restore it in the app.</span></div>
       </div>
       <p class="small muted" style="margin:6px 0 0">GitHub’s upload works best from a computer. To update the app later, upload the new <b>index.html</b> to the same repository; your data stays on your phone. Your address: <b class="appUrl" style="overflow-wrap:anywhere"></b></p>
     </div>
@@ -541,16 +548,22 @@ input[type=range]{padding:0;min-height:44px;accent-color:var(--acc);background:n
     </div>
     <div class="card">
       <h2 style="margin-bottom:6px">Apple Pay</h2>
+      <p class="small" style="margin:0 0 8px">Your iPhone saves each Wallet payment in the background. Open the app and tap <b>Import</b> (wallet icon at the top) to bring them in. Nothing pops up when you pay.</p>
       <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;margin:0;font-weight:400"><input type="checkbox" id="autoAP" style="width:22px;min-height:22px"> Add payments without asking</label>
       <details><summary>Set up the iPhone automation</summary>
         <ol class="ol small">
-          <li><b>Shortcuts</b> → <b>Automation</b> → <b>+</b> → <b>Transaction</b> (or <b>Wallet</b>). Pick your cards, <b>Run Immediately</b>, <b>New Blank Automation</b>.</li>
-          <li><b>Calculate</b>: Shortcut Input → Amount × 100, then <b>Round Number</b>.</li>
-          <li><b>Replace Text</b> in Shortcut Input → Merchant: <code>[^A-Za-z0-9]+</code> → <code>-</code> (Regular Expression on).</li>
-          <li><b>URL</b>: <div class="code"><span class="appUrl"></span>#ap-[Rounded Number]-[Updated Text]</div></li>
-          <li><b>Open URLs</b>.</li>
+          <li>Open <b>Shortcuts</b> → <b>Automation</b> → <b>+</b> → <b>Transaction</b> (called <b>Wallet</b> on some versions). Pick your Revolut card, choose <b>Run Immediately</b>, then <b>New Blank Automation</b>.</li>
+          <li>Add a <b>Text</b> action. Fill it in exactly like this, inserting the variables from the bar above the keyboard:<div class="code">[Shortcut Input → Amount]|[Shortcut Input → Merchant]|[Current Date]</div>Tap <b>Current Date</b> and set its format to <b>ISO 8601</b>.</li>
+          <li>Add <b>Append to Text File</b>. File path: <code>Budget/payments.txt</code>. Turn on <b>Make New Line</b>.</li>
+          <li>Add <b>Get File</b>. Turn off <b>Show Document Picker</b>, file path <code>Budget/payments.txt</code>.</li>
+          <li>Add <b>Copy to Clipboard</b>. Tap <b>Done</b>.</li>
+          <li>After paying, open the app and tap <b>Import</b>. iPhone asks to paste: tap <b>Allow Paste</b>. Payments already imported are skipped.</li>
         </ol>
+        <p class="small muted" style="margin:6px 0">Tip: every few months, open the Files app → iCloud Drive → Shortcuts → Budget and delete <b>payments.txt</b> to start fresh. Nothing in the app is lost.</p>
         <button class="btn sm" id="apTest">Test with a sample payment</button>
+      </details>
+      <details><summary>Using the app in Safari instead?</summary>
+        <p class="small" style="margin:4px 0">Replace steps 2 to 5 with: <b>Calculate</b> Amount × 100 → <b>Round Number</b> → <b>Replace Text</b> in Merchant <code>[^A-Za-z0-9]+</code> with <code>-</code> (Regular Expression on) → <b>URL</b> <span class="code" style="display:block;margin:4px 0"><span class="appUrl"></span>#ap-[Rounded Number]-[Updated Text]</span> → <b>Open URLs</b>. This opens Safari after each payment, so it only suits the Safari version of the app.</p>
       </details>
     </div>
     <div class="card">
@@ -631,6 +644,17 @@ input[type=range]{padding:0;min-height:44px;accent-color:var(--acc);background:n
  .steps div{padding:7px 10px}
  .wiz .in{gap:10px}
 }
+</style>
+<style>
+@media (display-mode: standalone){
+ body{padding-top:env(safe-area-inset-top)}
+ nav.side .brand{padding-top:env(safe-area-inset-top)}
+ nav a,.btn,.seg button,.chips button,.paidb{-webkit-user-select:none;user-select:none}
+ nav a{-webkit-touch-callout:none}
+}
+.ibtn{min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.ibtn svg{width:19px;height:19px}
+@media(max-width:700px){.ibtn{min-height:38px;min-width:38px;padding:0 10px;font-size:14px}.ibtn span{display:none}}
 </style>
 <div class="modal" id="apModal" role="dialog" aria-modal="true" aria-labelledby="apH">
   <div class="card">
@@ -1264,11 +1288,11 @@ function setStatus(){
 }
 function localLoad(){try{const j=JSON.parse(localStorage.getItem('budget-v1')||'null');if(j){S=migrate(j.S||{});TX=j.TX||{}}}catch{}}
 function localSave(){try{localStorage.setItem('budget-v1',JSON.stringify({S,TX,at:Date.now()}));localOK=true}catch{localOK=false;setStatus()}}
-function start(){localLoad();for(let m=START;m<=CUR();m=addM(m,1))TX[m]=TX[m]||[];ready=true;setStatus();renderChips();renderProducts();renderAll();if(isFresh())openWizard();else flushAP()}
+function start(){localLoad();for(let m=START;m<=CUR();m=addM(m,1))TX[m]=TX[m]||[];ready=true;setStatus();renderChips();renderProducts();renderAll();if(isFresh())openWizard();else{flushAP();setTimeout(offerImport,600)}}
 function saveSettings(){clearTimeout(saveT);saveT=setTimeout(localSave,250)}
 const saveMonth=()=>localSave();
 let snackT=0;
-function toast(msg,undo){const s=$('#snack'),u=$('#snackU');$('#snackT').textContent=msg;u.hidden=!undo;u.onclick=()=>{s.classList.remove('on');undo&&undo()};s.classList.add('on');clearTimeout(snackT);snackT=setTimeout(()=>s.classList.remove('on'),undo?6000:3500)}
+function toast(msg,undo,label){const s=$('#snack'),u=$('#snackU');$('#snackT').textContent=msg;u.hidden=!undo;u.textContent=label||'Undo';u.onclick=()=>{s.classList.remove('on');undo&&undo()};s.classList.add('on');clearTimeout(snackT);snackT=setTimeout(()=>s.classList.remove('on'),undo?(label?9000:6000):3500)}
 
 /* ---------- events ---------- */
 async function addTx(t){
@@ -1424,7 +1448,36 @@ $('#apTest').onclick=()=>{pendingAP={amount:4.2,merchant:'Test Cafe'};flushAP(tr
 
 /* ---------- paste, sheets, csv ---------- */
 let parsed=[];
+const parseAmt=v=>{let t=String(v||'').replace(/[^\d.,-]/g,'');if(t.includes(',')&&t.includes('.'))t=t.replace(/,/g,'');else if(t.includes(','))t=t.replace(',','.');return Math.abs(parseFloat(t))||0};
+function parseApLines(text){
+  const out=[];String(text||'').split(/\r?\n/).forEach(raw=>{const l=raw.trim();if(!l||!l.includes('|'))return;const [a,m,d]=l.split('|');const amount=parseAmt(a);if(!amount)return;
+    const dm=String(d||'').match(/(\d{4}-\d{2}-\d{2})/);let merchant=String(m||'').replace(/\s+/g,' ').trim();merchant=merchant.replace(/\b(revolut|apple pay)\b/ig,'').trim()||'Apple Pay';
+    out.push({key:l,date:dm?dm[1]:today(),merchant,amount})});
+  return out;
+}
+function importApText(text){
+  const items=parseApLines(text);if(!items.length)return {n:0,bad:true};
+  const seen=new Set(S.apSeen||[]);let n=0,rv=0;
+  items.forEach(it=>{if(seen.has(it.key))return;seen.add(it.key);if(it.date<START+'-01')return;const g=guessCat(it.merchant);const review=g==='Other'||!S.autoAP&&!(S.mcat||{})[normM(it.merchant)];
+    const m=mkey(it.date);(TX[m]=TX[m]||[]).push({id:uid(),date:it.date,merchant:it.merchant,amount:Math.round(it.amount*100)/100,cat:g,note:'',source:'applepay',...(g==='Other'?{review:true}:{})});n++;if(g==='Other')rv++});
+  S.apSeen=[...seen].slice(-1500);S.apClip=true;S.apSetup=true;localSave();renderAll();
+  return {n,rv};
+}
+async function apImport(){
+  let text='';
+  try{text=await navigator.clipboard.readText()}catch{toast('Couldn’t read the clipboard. Paste the payments in Settings → Paste payments instead.');location.hash='#data';setTimeout(()=>{$('#pasteIn').scrollIntoView({block:'center'});$('#pasteIn').focus()},200);return}
+  const r=importApText(text);
+  if(r.bad){toast('No Apple Pay payments on the clipboard yet. Pay with Wallet first, or check the automation in Settings.');return}
+  toast(r.n?`Imported ${r.n} payment${r.n>1?'s':''}${r.rv?` · ${r.rv} new shop${r.rv>1?'s':''} to sort`:''}`:'No new payments. Everything is already imported.');
+  if(r.rv)location.hash='#transactions';
+}
+$('#apImport').onclick=apImport;
+const standalone=()=>!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+let lastAsk=0;
+function offerImport(){if(!S.apClip||!unlocked||Date.now()-lastAsk<20000)return;lastAsk=Date.now();toast('Bring in new Apple Pay payments?',apImport,'Import')}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(offerImport,400)});
 function parseLine(l){
+  if(l.includes('|')){const r=parseApLines(l)[0];return r?{date:r.date,merchant:r.merchant,amount:r.amount,cat:guessCat(r.merchant)}:null}
   l=l.trim();if(!l)return null;
   const dm=l.match(/(\d{4}-\d{2}-\d{2})/);const rest=dm?l.replace(dm[1],' '):l;
   const am=rest.match(/(?:€\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)?/i);if(!am)return null;
