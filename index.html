@@ -93,7 +93,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--soft);margin-bott
 .del:hover{background:var(--free);color:var(--warn)}
 .amt{font-weight:600;white-space:nowrap}
 .pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--free);color:var(--soft);white-space:nowrap}
-.pill.ap{background:var(--nav);color:#fff}.pill.good{color:var(--good)}.pill.bad{color:var(--warn)}
+.pill.ap{background:var(--nav);color:#fff}.pill:empty{display:none}.pill.good{color:var(--good)}.pill.bad{color:var(--warn)}
 .ci{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
 .ci svg{width:20px;height:20px}
 .list .it{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
@@ -117,6 +117,57 @@ svg.chart text{font:12px Inter,system-ui,sans-serif;fill:var(--soft)}
 input[type=range]{padding:0;min-height:44px;accent-color:var(--acc);background:none;border:0}
 </style>
 
+<style>
+.wiz{position:fixed;inset:0;z-index:90;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.wiz[hidden]{display:none}
+.wiz .in{max-width:760px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(120px + env(safe-area-inset-bottom));display:grid;gap:14px}
+.wiz h3{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.wiz .nb{width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;font-size:14px;display:grid;place-items:center;flex:none}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) 110px 76px 40px;gap:8px;align-items:center;margin-bottom:8px}
+.wrow.l{grid-template-columns:minmax(0,1fr) 110px 110px 40px}
+@media(max-width:520px){.wrow,.wrow.l{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;padding-bottom:8px;border-bottom:1px solid var(--line)}.wrow input:first-child{grid-column:1/-1}.wrow[aria-hidden]{display:none}}
+.wbar{position:fixed;left:0;right:0;bottom:0;z-index:91;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+.wbar[hidden]{display:none}
+.wbar .btn{flex:1;max-width:340px}
+.whead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.whead img{width:56px;height:56px;border-radius:14px}
+</style>
+<div class="wiz" id="wiz" hidden role="dialog" aria-modal="true" aria-labelledby="wizH">
+  <form class="in" id="wizForm" novalidate>
+    <div class="whead"><img id="wizIco" alt=""><div><h1 id="wizH" style="font-size:26px">Welcome to Budget</h1><div class="small muted">Fill in what you know on this one screen. You can change anything later. Everything stays on this phone.</div></div></div>
+    <div class="card"><h3><span class="nb">1</span>Your pay</h3>
+      <div class="f2"><div><label for="wInc">Monthly take-home pay (€)</label><input id="wInc" type="number" inputmode="decimal" min="0" step="10" placeholder="e.g. 1800"></div><div><label for="wSaved">Savings you already have (€)</label><input id="wSaved" type="number" inputmode="decimal" min="0" step="50" placeholder="0"></div></div>
+      <p class="small" id="wErr" style="color:var(--warn);min-height:1.2em;margin:6px 0 0" aria-live="polite"></p>
+    </div>
+    <div class="card"><h3><span class="nb">2</span>Monthly bills</h3>
+      <p class="small muted" style="margin:-4px 0 10px">Rent, phone, subscriptions, insurance… Due day is the day of the month it leaves your account.</p>
+      <div class="wrow tiny muted" aria-hidden="true" style="margin-bottom:2px"><span>Name</span><span>€ a month</span><span>Due day</span><span></span></div>
+      <div id="wBills"></div>
+      <button type="button" class="btn sm" id="wAddBill">+ Add bill</button>
+    </div>
+    <div class="card"><h3><span class="nb">3</span>Loans <span class="muted small" style="font-weight:400">optional</span></h3>
+      <div class="wrow l tiny muted" aria-hidden="true" style="margin-bottom:2px"><span>Name</span><span>Balance left €</span><span>€ a month</span><span></span></div>
+      <div id="wLoans"></div>
+      <button type="button" class="btn sm" id="wAddLoan">+ Add loan</button>
+    </div>
+    <div class="card"><h3><span class="nb">4</span>Saving</h3>
+      <label>How hard do you want to save?</label>
+      <div class="seg" id="wRate"><button type="button" data-wr="10">Gentle · 10%</button><button type="button" data-wr="20">Balanced · 20%</button><button type="button" data-wr="30">Ambitious · 30%</button></div>
+      <div class="f2" style="margin-top:12px">
+        <div><label for="wGoal">Main savings goal (€) <span style="font-weight:400">optional, add more later</span></label><input id="wGoal" type="number" inputmode="decimal" min="0" step="500"></div>
+        <div><label for="wLump">Lump sum coming (€) <span style="font-weight:400">optional</span></label><input id="wLump" type="number" inputmode="decimal" min="0" step="100"></div>
+        <div><label for="wLumpM">Lump sum arrives in</label><input id="wLumpM" type="month" min="2026-12"></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;margin-top:12px;font-weight:400"><input type="checkbox" id="wBud" checked style="width:22px;min-height:22px"> Suggest category budgets for me</label>
+    </div>
+    <details class="card"><summary>Moving from another phone? Restore a backup code instead</summary>
+      <textarea id="wCode" placeholder="Paste a backup code" aria-label="Backup code"></textarea>
+      <button type="button" class="btn sm" id="wRestore" style="margin-top:8px">Restore and finish</button>
+      <p class="small" id="wCodeMsg" style="min-height:1.2em;margin:6px 0 0;color:var(--warn)" aria-live="polite"></p>
+    </details>
+  </form>
+</div>
+<div class="wbar" id="wizBar" hidden><button type="button" class="btn" id="wSkip">Skip for now</button><button type="button" class="btn pri" id="wDone">Finish setup</button></div>
 <div class="app">
 <nav class="side" aria-label="Main">
   <div class="brand"><img src="data:image/jpeg;base64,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" alt="" width="34" height="34">Budget</div>
@@ -213,7 +264,7 @@ input[type=range]{padding:0;min-height:44px;accent-color:var(--acc);background:n
   <div class="grid g2">
     <div class="card"><div class="hd"><h2>Budgets</h2><a href="#plan">Edit</a></div><div class="bud" id="ovBud"></div></div>
     <div class="card"><div class="hd"><h2>Coming up</h2><a href="#plan">Bills</a></div><div class="small" id="ovBillsSum" style="margin:-6px 0 6px"></div><div class="list" id="ovBills"></div></div>
-    <div class="card"><div class="hd"><h2>Savings goal</h2><a href="#savings">Open</a></div><div id="ovGoal"></div></div>
+    <div class="card"><div class="hd"><h2>Savings goals</h2><a href="#savings">Open</a></div><div id="ovGoal"></div></div>
     <div class="card"><div class="hd"><h2>Advisor</h2><a href="#transactions">See all</a></div><div id="ovTip"></div></div>
   </div>
   <div class="card"><div class="hd"><h2>Recent</h2><a href="#transactions">All expenses</a></div><div class="list" id="ovRecent"></div></div>
@@ -290,6 +341,17 @@ input[type=range]{padding:0;min-height:44px;accent-color:var(--acc);background:n
 </section>
 
 <style>
+.gtypes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+.gtypes button{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;text-align:left}
+.gtypes .ci{width:28px;height:28px;border-radius:9px}.gtypes .ci svg{width:16px;height:16px}
+.goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px;margin-top:14px}
+.goal{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px;align-content:start}
+.goal .gh{display:flex;gap:10px;align-items:center}
+.goal .gh input{font-weight:700;border:0;background:none;padding:0;min-height:32px;font-size:16px;flex:1}
+.goal .gm{display:flex;gap:12px;align-items:center}
+.goal .gm .num{font-size:20px;font-weight:700}
+.goal .f4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.goal .dep{display:flex;gap:8px}.goal .dep input{flex:1}
 .gtop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
 @media(max-width:520px){.gtop{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}}
 .ticks{position:relative;height:18px;margin:0 9px 4px;font-size:12px;color:var(--soft)}.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
@@ -325,23 +387,34 @@ input[type=range]{padding:0;min-height:44px;accent-color:var(--acc);background:n
 .tl b{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:6px}
 </style>
 <section class="view" id="v-savings">
-  <div class="card">
-    <div class="hd"><h2>Total savings goal</h2><span class="pill" id="gReach"></span></div>
+  <div class="card" id="goalsCard">
+    <div class="hd"><h2>Savings goals</h2><span class="pill" id="gReach"></span><button class="btn pri sm" id="gAddBtn" aria-expanded="false">+ Add goal</button></div>
+    <div id="gAddBox" hidden>
+      <div class="small muted" style="margin-bottom:6px">Pick a goal type</div>
+      <div class="gtypes" id="gTypes"></div>
+      <div class="f2" id="gCustom" hidden style="margin-top:10px"><div><label for="gCustomName">Goal name</label><input id="gCustomName" placeholder="e.g. New bike"></div><div style="align-self:end"><button class="btn pri" id="gCustomAdd" style="width:100%">Add goal</button></div></div>
+    </div>
     <div class="gtop">
-      <svg class="ring" id="gRing" width="132" height="132" viewBox="0 0 132 132" role="img" aria-label="Progress to savings goal"></svg>
+      <svg class="ring" id="gRing" width="120" height="120" viewBox="0 0 132 132" role="img" aria-label="Progress across all goals"></svg>
       <div>
-        <div class="muted small">Saved so far</div>
-        <div style="font-size:30px;font-weight:700;letter-spacing:-.02em" class="num" id="gSaved"></div>
+        <div class="muted small">Saved across all goals</div>
+        <div style="font-size:28px;font-weight:700;letter-spacing:-.02em" class="num" id="gSaved"></div>
         <div class="small" id="gOf"></div>
+        <div class="small" id="gAssign" style="margin-top:4px"></div>
       </div>
     </div>
-    <svg class="chart" id="gChart" height="150" style="margin-top:14px" role="img" aria-label="Projected savings over time"></svg>
-    <div class="legend"><span><i style="background:var(--save)"></i>Projected savings</span><span><i style="background:none;border-top:2px dashed var(--acc);height:0;border-radius:0"></i>Goal</span></div>
-    <div class="f2" style="margin-top:14px">
-      <div><label for="gTarget">Goal (€)</label><input id="gTarget" type="number" inputmode="decimal" min="0" step="500"></div>
-      <div><label for="savedIn">Saved so far (€)</label><input id="savedIn" type="number" inputmode="decimal" min="0" step="50"></div>
-      <div><label for="gLump">Lump sum coming (€)</label><input id="gLump" type="number" inputmode="decimal" min="0" step="100"></div>
+    <svg class="chart" id="gChart" height="140" style="margin-top:12px" role="img" aria-label="Projected savings over time"></svg>
+    <div class="legend"><span><i style="background:var(--save)"></i>Projected savings</span><span><i style="background:none;border-top:2px dashed var(--acc);height:0;border-radius:0"></i>All goals</span></div>
+    <div class="goals" id="goalList"></div>
+    <div id="goalsDone"></div>
+  </div>
+
+  <div class="card">
+    <div class="hd"><h2>Lump sum</h2></div>
+    <div class="f2">
+      <div><label for="gLump">Amount coming (€)</label><input id="gLump" type="number" inputmode="decimal" min="0" step="100"></div>
       <div><label for="gLumpM">Arrives in</label><input id="gLumpM" type="month" min="2026-12"></div>
+      <div><label for="gLumpTo">Counts towards</label><select id="gLumpTo"></select></div>
     </div>
     <div id="gArrive"></div>
     <details id="gPlanBox" style="margin-top:8px"><summary>Where the lump sum goes</summary><div id="gPlan"></div></details>
@@ -408,7 +481,7 @@ input[type=range]{padding:0;min-height:44px;accent-color:var(--acc);background:n
 <section class="view" id="v-data">
   <div class="grid g2">
     <div class="card">
-      <h2 style="margin-bottom:10px">Appearance</h2>
+      <div class="hd" style="margin-bottom:10px"><h2>Appearance</h2><button class="btn sm" id="reSetup">Open setup screen</button></div>
       <div class="skins" id="skins">
         <button class="skin" data-skin="ocean"><span class="sw"><i style="background:#0b2230"></i><i style="background:#178a9f"></i><i style="background:#ff2e7e"></i><i style="background:#eef3f6"></i></span>Ocean</button>
         <button class="skin" data-skin="sage"><span class="sw"><i style="background:#1b2b1f"></i><i style="background:#2f855a"></i><i style="background:#d9480f"></i><i style="background:#f1f5ef"></i></span>Sage</button>
@@ -522,6 +595,43 @@ input[type=range]{padding:0;min-height:44px;accent-color:var(--acc);background:n
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" style="flex:1">Save</button><button type="button" class="btn" id="eDel">Delete</button><button type="button" class="btn" id="eCancel">Cancel</button></div>
   </form>
 </div>
+<style>
+@media(max-width:700px){
+ body{font-size:15px;line-height:1.42}
+ h1{font-size:22px}h2{font-size:16px}h3{font-size:15px}
+ .small{font-size:13px}.tiny{font-size:11.5px}label{font-size:12px;margin-bottom:3px}
+ main{padding:8px 12px calc(78px + env(safe-area-inset-bottom))}
+ .top{margin-bottom:8px;gap:8px}.mpick{border-radius:10px}.mpick button{width:34px;height:34px;font-size:18px}.mpick span{min-width:104px;font-size:14px}
+ .view.on,.grid{gap:10px}
+ .card{padding:13px 14px;border-radius:14px}
+ .hd{margin-bottom:8px}.hd a{font-size:13px}
+ .btn{min-height:38px;padding:0 13px;border-radius:10px;font-size:14px}.btn.sm{min-height:34px;padding:0 11px;font-size:13px}
+ input,select,textarea{min-height:38px;font-size:15px;padding:6px 10px;border-radius:9px}
+ .ftable input,.ftable select,.slice input,.slice select{min-height:36px}
+ .seg button{min-height:34px;padding:0 11px;font-size:13px}
+ .ci{width:32px;height:32px;border-radius:10px}.ci svg{width:17px;height:17px}
+ .list .it{padding:8px 0;gap:10px}.list .t1{font-size:15px}.list .t2{font-size:12px}
+ .amt{font-size:15px}
+ .hello h2{font-size:19px}
+ .big{font-size:38px}
+ .tiles{gap:8px}.tile{padding:10px 11px;border-radius:13px;gap:4px}.tile .tv{font-size:18px}.tile .tlab{font-size:12px}
+ .bud{gap:10px}.bud .r1{font-size:14px}
+ .tip .ci{width:30px;height:30px}.tip+.tip{padding-top:10px;margin-top:10px}
+ .pie{width:140px;height:140px}.pie svg{width:140px;height:140px}.pie .pc .num{font-size:19px}
+ .pl{padding:6px 0;font-size:13px}
+ .rng button{min-height:30px;padding:0 9px;font-size:12px}
+ nav.side{padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+ nav a{font-size:10px;min-width:54px;padding:5px 2px;gap:2px;min-height:44px;border-radius:10px}
+ nav svg{width:20px;height:20px}
+ .chips button{min-height:34px;font-size:13px}.chips .ci{width:24px;height:24px}
+ .prod{padding:12px}.prod .rate{font-size:22px}
+ .loan{padding:12px}
+ .paidb{min-height:30px;font-size:12px;padding:0 9px}
+ .snack{font-size:14px;bottom:calc(70px + env(safe-area-inset-bottom))}
+ .steps div{padding:7px 10px}
+ .wiz .in{gap:10px}
+}
+</style>
 <div class="modal" id="apModal" role="dialog" aria-modal="true" aria-labelledby="apH">
   <div class="card">
     <span class="pill ap">Apple Pay</span>
@@ -602,7 +712,7 @@ const guessCat=m=>{const k=normM(m),L=S.mcat||{};if(L[k])return L[k];const f=k.s
 /* ---------- state ---------- */
 const START='2026-12';
 const CUR=()=>{const m=mkey(today());return m<START?START:m};
-const DEFAULTS={mcat:{},paid:{},advDismiss:{},income:0,saved:0,rate:20,autoAP:false,overrides:{},budgets:{},goal:{target:0,lump:0,lumpMonth:'',slices:[],done:{}},
+const DEFAULTS={goals:[{id:'main',type:'main',name:'Main goal',target:0,saved:0,monthly:'',date:'',done:false}],mcat:{},paid:{},advDismiss:{},income:0,saved:0,rate:20,autoAP:false,overrides:{},budgets:{},goal:{target:0,lump:0,lumpMonth:'',slices:[],done:{}},
  fixed:[{id:'rent',name:'Rent',amount:0,cat:'Housing',varies:true,day:''},{id:'phone',name:'Phone + internet',amount:0,cat:'Utilities',varies:false,day:''}],
  loans:[]};
 let S=structuredClone(DEFAULTS),month=CUR(),TX={},ready=false,pendingAP=null,saveT=null,trSel=null,trCatSel='',pickCat='Groceries';
@@ -614,6 +724,9 @@ function migrate(o){
   if(bike){s.fixed=s.fixed.filter(f=>f.id!=='bike');if(!o.loans)s.loans=[{id:'bike',name:'Bike',payment:num(bike.amount),balance:o.bikeBalance!=null&&o.bikeBalance!==''?num(o.bikeBalance):null,apr:0,end:bike.end||'',extra:0,done:false}]}
   if(o.goal&&o.goal.amount!=null&&o.goal.lump==null)s.goal={target:0,lump:num(o.goal.amount),lumpMonth:o.goal.month||'',slices:o.goal.slices||[],done:o.goal.done||{}};
   if(!s.goal)s.goal=structuredClone(DEFAULTS.goal);
+  if(!o.goals){s.goals=[{id:'main',type:'main',name:'Main goal',target:num((o.goal||{}).target),saved:num(o.saved),monthly:'',date:'',done:false}]}
+  s.goals=(s.goals||[]).map(g=>({monthly:'',date:'',done:false,saved:0,target:0,...g}));
+  s.saved=s.goals.reduce((a,g)=>a+num(g.saved),0);
   s.fixed=s.fixed.map(f=>({day:'',...f}));
   return s;
 }
@@ -731,12 +844,63 @@ $('#ovRange').addEventListener('click',e=>{const b=e.target.closest('[data-r]');
 $('#pieLeg').addEventListener('click',e=>{const b=e.target.closest('[data-pcat]');if(!b||b.dataset.pcat==='More')return;trCatSel=b.dataset.pcat;$('#trCat').value=trCatSel;location.hash='#transactions'});
 function renderOnboard(){
   const o=$('#onb');if(S.onbDone){o.style.display='none';return}
-  const st=[[num(S.income)>0,'Add your take-home pay','#savings'],[budTotal()>0,'Set monthly budgets','#plan'],[billItems(CUR()).every(x=>x.day),'Add due dates to your bills','#plan'],[num(S.goal.target)>0,'Set a savings goal','#savings'],[!!getLock(),'Turn on the app lock','#data'],[Object.values(TX).some(l=>l.some(t=>t.source==='applepay'))||!!S.apSetup,'Connect Apple Pay','#data']];
+  const st=[[num(S.income)>0,'Add your take-home pay','savings','incomeIn'],[budTotal()>0,'Set monthly budgets','plan','bGrid'],[billItems(CUR()).every(x=>x.day)&&billItems(CUR()).some(x=>x.a>0),'Add your bills and due dates','plan','fxBody'],[S.goals.some(g=>num(g.target)>0),'Set a savings goal','savings','goalList'],[!!getLock(),'Turn on the app lock','data','alPin'],[Object.values(TX).some(l=>l.some(t=>t.source==='applepay'))||!!S.apSetup,'Connect Apple Pay','data','apTest']];
   const n=st.filter(x=>x[0]).length;if(n===st.length){o.style.display='none';return}
   o.style.display='block';
-  o.innerHTML=`<div class="hd"><h2>Get set up</h2><span class="pill">${n} of ${st.length} done</span><button class="btn sm" id="onbHide">Hide</button></div><div class="bar" style="margin-bottom:10px"><b style="width:${n/st.length*100}%"></b></div><div class="f2">${st.map(([d,t,h])=>`<a href="${h}" class="small" style="display:flex;gap:8px;align-items:center;min-height:40px;color:${d?'var(--soft)':'var(--ink)'};text-decoration:${d?'line-through':'none'};font-weight:${d?400:600}"><span style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:13px;${d?'background:var(--good);color:#fff':'border:2px solid var(--line)'}">${d?'✓':''}</span>${t}</a>`).join('')}</div>`;
+  o.innerHTML=`<div class="hd"><h2>Get set up</h2><span class="pill">${n} of ${st.length} done</span></div><div class="bar" style="margin-bottom:10px"><b style="width:${n/st.length*100}%"></b></div><div class="f2">${st.map(([d,t,v,f])=>`<a href="#${v}" data-goto="${f}" class="small" style="display:flex;gap:8px;align-items:center;min-height:44px;color:${d?'var(--soft)':'var(--ink)'};text-decoration:${d?'line-through':'none'};font-weight:${d?400:600}"><span style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:13px;${d?'background:var(--good);color:#fff':'border:2px solid var(--line)'}">${d?'✓':''}</span><span style="flex:1">${t}</span>${d?'':'<span style="color:var(--acc)">›</span>'}</a>`).join('')}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn pri sm" id="onbOpen">Open setup screen</button><button class="btn sm" id="onbHide">Hide this card</button></div>`;
 }
-document.addEventListener('click',e=>{if(e.target.id==='onbHide'){S.onbDone=true;saveSettings();renderOnboard()}});
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.id==='reSetup'){openWizard();return}
+  if(t.id==='onbHide'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to hide';return}S.onbDone=true;saveSettings();renderOnboard();return}
+  if(t.id==='onbOpen'){openWizard();return}
+  const a=t.closest('[data-goto]');if(a){const f=a.dataset.goto;setTimeout(()=>{const el=document.getElementById(f);if(!el)return;const d=el.closest('details');if(d)d.open=true;if(f==='apTest')el.closest('details').open=true;el.scrollIntoView({block:'center'});const fi=el.matches('input')?el:el.querySelector('input');if(fi)fi.focus({preventScroll:true});el.closest('.card')?.animate?.([{boxShadow:'0 0 0 3px var(--acc)'},{boxShadow:'0 0 0 0 transparent'}],{duration:1400})},150)}
+});
+
+/* ---------- first-run setup ---------- */
+let wRate=20;
+const wBillRow=(b={})=>`<div class="wrow"><input data-w="name" placeholder="e.g. Rent" value="${esc(b.name||'')}" aria-label="Bill name"><input data-w="amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="€" value="${num(b.amount)||''}" aria-label="Amount a month"><input data-w="day" type="number" inputmode="numeric" min="1" max="31" placeholder="Day" value="${esc(b.day||'')}" aria-label="Due day"><button type="button" class="del" data-wdel aria-label="Remove">×</button></div>`;
+const wLoanRow=(l={})=>`<div class="wrow l"><input data-w="name" placeholder="e.g. Car loan" value="${esc(l.name||'')}" aria-label="Loan name"><input data-w="balance" type="number" inputmode="decimal" min="0" placeholder="Balance" value="${l.balance!=null&&l.balance!==''?num(l.balance):''}" aria-label="Balance left"><input data-w="payment" type="number" inputmode="decimal" min="0" placeholder="€ a month" value="${num(l.payment)||''}" aria-label="Monthly payment"><button type="button" class="del" data-wdel aria-label="Remove">×</button></div>`;
+function openWizard(){
+  $('#wizIco').src=document.querySelector('nav .brand img').src;
+  $('#wInc').value=num(S.income)||'';$('#wSaved').value=num((S.goals[0]||{}).saved)||'';
+  const bills=S.fixed.length?S.fixed:[{name:'Rent'},{name:'Phone + internet'}];
+  $('#wBills').innerHTML=bills.map(wBillRow).join('')+(bills.length<3?wBillRow():'');
+  const ls=S.loans.filter(l=>!l.done);$('#wLoans').innerHTML=(ls.length?ls:[{}]).map(wLoanRow).join('');
+  wRate=[10,20,30].includes(Math.round(num(S.rate)))?Math.round(num(S.rate)):20;setWRate();
+  $('#wGoal').value=num((S.goals[0]||{}).target)||'';$('#wLump').value=num(S.goal.lump)||'';$('#wLumpM').value=S.goal.lumpMonth||'';
+  $('#wBud').checked=!budTotal();$('#wErr').textContent='';$('#wCodeMsg').textContent='';
+  $('#wiz').hidden=false;$('#wizBar').hidden=false;$('#wiz').scrollTop=0;document.body.style.overflow='hidden';
+}
+function closeWizard(){$('#wiz').hidden=true;$('#wizBar').hidden=true;document.body.style.overflow='';renderAll();renderLoans(true);renderPlan(true);flushAP()}
+const setWRate=()=>document.querySelectorAll('#wRate [data-wr]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.wr===wRate));
+$('#wRate').addEventListener('click',e=>{const b=e.target.closest('[data-wr]');if(b){wRate=+b.dataset.wr;setWRate()}});
+$('#wAddBill').onclick=()=>{$('#wBills').insertAdjacentHTML('beforeend',wBillRow());$('#wBills .wrow:last-child input').focus()};
+$('#wAddLoan').onclick=()=>{$('#wLoans').insertAdjacentHTML('beforeend',wLoanRow());$('#wLoans .wrow:last-child input').focus()};
+$('#wiz').addEventListener('click',e=>{const d=e.target.closest('[data-wdel]');if(d)d.closest('.wrow').remove()});
+$('#wInc').addEventListener('input',()=>{$('#wErr').textContent=''});
+$('#wSkip').onclick=()=>{S.setupSkipped=true;saveSettings();closeWizard();location.hash='#overview';toast('Setup skipped. Finish it any time from Home.')};
+$('#wDone').onclick=()=>{
+  const inc=pos($('#wInc').value);
+  if(!inc){$('#wErr').textContent='Enter your monthly take-home pay to finish (or tap Skip for now).';$('#wInc').focus();$('#wInc').scrollIntoView({block:'center'});return}
+  const rows=[...document.querySelectorAll('#wBills .wrow')].map(r=>({name:r.querySelector('[data-w=name]').value.trim(),amount:pos(r.querySelector('[data-w=amount]').value),day:r.querySelector('[data-w=day]').value})).filter(r=>r.name&&r.amount>0);
+  const old=S.fixed;
+  S.fixed=rows.map(r=>{const o=old.find(f=>f.name===r.name);const d=Math.round(num(r.day));return {...(o||{id:uid(),cat:/rent|mortgage|garage|parking/i.test(r.name)?'Housing':/phone|internet|melita|go |epic|electric|water|arms|gas/i.test(r.name)?'Utilities':/spotify|netflix|apple|disney|prime|youtube|icloud|gym/i.test(r.name)?'Subscriptions':/insur/i.test(r.name)?'Insurance':'Other',varies:/rent/i.test(r.name)}),name:r.name,amount:r.amount,day:d>=1&&d<=31?String(d):''}});
+  const lrows=[...document.querySelectorAll('#wLoans .wrow')].map(r=>({name:r.querySelector('[data-w=name]').value.trim(),balance:pos(r.querySelector('[data-w=balance]').value),payment:pos(r.querySelector('[data-w=payment]').value)})).filter(r=>r.name&&r.payment>0);
+  const keep=S.loans.filter(l=>l.done);
+  S.loans=keep.concat(lrows.map(r=>{const o=S.loans.find(l=>!l.done&&l.name===r.name);return {...(o||{id:uid(),apr:0,end:'',extra:0,done:false,day:''}),name:r.name,payment:r.payment,balance:r.balance||(o?o.balance:null)}}));
+  S.income=inc;S.rate=wRate;if(!S.goals.length)S.goals.push({id:'main',type:'main',name:'Main goal',target:0,saved:0,monthly:'',date:'',done:false});
+  Object.assign(S.goals[0],{saved:pos($('#wSaved').value),target:pos($('#wGoal').value)});syncSaved();
+  S.goal={...S.goal,lump:pos($('#wLump').value),lumpMonth:$('#wLumpM').value||''};
+  if($('#wBud').checked){const p=plan(CUR()),B={};CATN.forEach(c=>B[c]=Math.floor(p.flex*SHARE[c]/5)*5);S.budgets=B}
+  S.setupDone=true;localSave();closeWizard();location.hash='#overview';toast('You’re all set. Everything can be changed later.');
+};
+$('#wRestore').onclick=()=>{
+  const v=$('#wCode').value.trim();if(!v){$('#wCodeMsg').textContent='Paste a code first.';return}
+  try{const o=JSON.parse(decodeURIComponent(escape(atob(v.replace(/\s/g,'')))));if(!o||!o.S)throw 0;S=migrate(o.S);TX=o.TX||{};for(let m=START;m<=CUR();m=addM(m,1))TX[m]=TX[m]||[];S.setupDone=true;localSave();closeWizard();location.hash='#overview';toast('Restored. Welcome back.')}
+  catch{$('#wCodeMsg').textContent='That code did not work. Check you copied all of it.'}
+};
+const isFresh=()=>!S.setupDone&&!S.setupSkipped&&!num(S.income)&&!Object.values(TX).some(l=>l.length);
 $('#apTest').addEventListener('click',()=>{S.apSetup=true;saveSettings()});
 function renderBudgets(){
   const isCur=month===mkey(today()),d=new Date(),pace=isCur?d.getDate()/dim(month):null;
@@ -762,13 +926,12 @@ function renderBills(force){
     return `<div class="it" style="${x.paid?'opacity:.6':''}">${x.i}<div class="grow"><div class="t1">${esc(x.n)}</div><div class="t2" data-dline="${esc(x.key)}">${due}</div></div><div style="display:grid;justify-items:end;gap:4px"><span class="amt">${eur2(x.a)}</span><button class="paidb ${x.paid?'yes':x.late?'late':''}" data-paid="${esc(x.key)}" aria-pressed="${x.paid}" aria-label="${esc(x.n)}: ${x.paid?'paid, tap to mark not paid':'not paid, tap to mark paid'}">${x.paid?'✓ Paid':x.late?'Overdue':'Not paid'}</button></div></div>`}).join('');
 }
 function renderGoalMini(){
-  const g=S.goal,pr=projection();
-  if(!num(g.target)){$('#ovGoal').innerHTML='<p class="small muted" style="margin:0">Set a savings goal in <a href="#savings" style="color:var(--acc)">Savings</a> to see your progress and when you’ll reach it.</p>';return}
-  const pct=num(S.saved)/num(g.target);
-  $('#ovGoal').innerHTML=`<div class="ringwrap"><svg class="ring" id="ovRing" width="96" height="96" viewBox="0 0 132 132" role="img" aria-label="${Math.round(pct*100)}% of goal"></svg><div><div style="font-size:22px;font-weight:700" class="num">${eur(num(S.saved))}</div><div class="small muted">of ${eur(num(g.target))}</div><div class="small" style="margin-top:4px">${pr.reach?'On track for <b>'+esc(mLabel(pr.reach))+'</b>':'Raise monthly savings to reach it'}</div></div></div>`;
-  ring($('#ovRing'),pct,'var(--save)');
+  const act=S.goals.filter(g=>!g.done&&num(g.target));
+  if(!act.length){$('#ovGoal').innerHTML='<p class="small muted" style="margin:0">Set a target on a goal in <a href="#savings" style="color:var(--acc)">Savings</a> to see progress here. You can have several, like a house deposit or a holiday.</p>';return}
+  const GM=goalMonthly();
+  $('#ovGoal').innerHTML='<div class="bud">'+act.slice(0,4).map(g=>{const t=num(g.target),sv=num(g.saved),pc=Math.min(100,sv/t*100),[,k,c]=gT(g),r=sv>=t?CUR():goalProj(g,GM.out[g.id]||0);
+    return `<div class="row">${ico(c,k)}<div class="r1"><b>${esc(g.name)}</b><span class="amt">${eur(sv)} <span class="muted" style="font-weight:400">/ ${eur(t)}</span></span></div><div><div class="bar"><b style="width:${pc}%;background:${c}"></b></div><div class="tiny muted" style="margin-top:3px">${sv>=t?'Reached':r?'On track for '+esc(mLabel(r,1)):'Needs a monthly amount'}</div></div></div>`}).join('')+'</div>'+(act.length>4?`<p class="tiny muted" style="margin:8px 0 0">+${act.length-4} more in Savings</p>`:'');
 }
-
 /* ---------- insights ---------- */
 const DISC=['Eating out','Shopping','Entertainment','Gifts','Travel'];
 function advice(){
@@ -882,28 +1045,90 @@ function renderPlan(force){
 }
 
 /* ---------- savings ---------- */
-function projection(){
-  const g=S.goal,p=plan(CUR()),target=num(g.target),start=CUR();
-  let bal=num(S.saved),reach=null;const pts=[bal],ms=[start];
-  for(let i=1;i<=60;i++){const m=addM(start,i);bal+=p.rec;if(!g.lumpAdded&&g.lumpMonth&&m===g.lumpMonth)bal+=num(g.lump);pts.push(bal);ms.push(m);if(!reach&&target&&bal>=target)reach=m;if(reach&&mDiff(reach,m)>=3)break}
-  if(target&&num(S.saved)>=target)reach=start;
-  return {pts,ms,reach,rec:p.rec};
+const GOALT={main:['Main goal','piggy','#178a9f'],emergency:['Emergency fund','shield','#2b8a3e'],house:['House deposit','home','#0b7285'],houseloan:['Pay off house loan','bank','#c2255c'],car:['Car','bus','#3b6fd8'],holiday:['Holiday','plane','#1c7ed6'],wedding:['Wedding','gift','#d6336c'],education:['Education','bulb','#7950f2'],tech:['New phone or laptop','play','#9c36b5'],custom:['Custom goal','dots','#6b7f8a']};
+const gT=g=>GOALT[g.type]||GOALT.custom;
+const syncSaved=()=>{S.saved=S.goals.reduce((a,g)=>a+num(g.saved),0)};
+const lumpGoal=()=>{const id=S.goal.lumpTo;return S.goals.find(g=>g.id===id&&!g.done)||S.goals.find(g=>!g.done)||null};
+function goalMonthly(){
+  const rec=plan(CUR()).rec,act=S.goals.filter(g=>!g.done&&num(g.target)>num(g.saved));
+  const fixed=act.filter(g=>g.monthly!==''&&g.monthly!=null),fs=fixed.reduce((a,g)=>a+num(g.monthly),0),auto=act.filter(g=>!(g.monthly!==''&&g.monthly!=null));
+  const each=auto.length?Math.max(0,rec-fs)/auto.length:0,out={};
+  act.forEach(g=>out[g.id]=fixed.includes(g)?num(g.monthly):each);
+  return {out,rec,fs,over:fs>rec+0.5,autoEach:each,autoN:auto.length};
 }
-function renderGoal(){
-  const g=S.goal,target=num(g.target),saved=num(S.saved),pr=projection(),pct=target?saved/target:0;
+function goalProj(g,m){
+  const start=CUR(),lg=lumpGoal(),L=S.goal;let bal=num(g.saved),reach=num(g.target)&&bal>=num(g.target)?start:null;
+  for(let i=1;i<=120&&!reach;i++){const mm=addM(start,i);bal+=m;if(lg&&lg.id===g.id&&!L.lumpAdded&&L.lumpMonth===mm)bal+=num(L.lump);if(num(g.target)&&bal>=num(g.target))reach=mm}
+  return reach;
+}
+function projection(){
+  const p=plan(CUR()),start=CUR(),act=S.goals.filter(g=>!g.done),target=act.reduce((a,g)=>a+num(g.target),0),L=S.goal;
+  let bal=act.reduce((a,g)=>a+num(g.saved),0),reach=target&&bal>=target?start:null;const pts=[bal],ms=[start];
+  for(let i=1;i<=60;i++){const m=addM(start,i);bal+=p.rec;if(!L.lumpAdded&&L.lumpMonth&&m===L.lumpMonth)bal+=num(L.lump);pts.push(bal);ms.push(m);if(!reach&&target&&bal>=target)reach=m;if(reach&&mDiff(reach,m)>=3)break}
+  return {pts,ms,reach,rec:p.rec,target,saved:act.reduce((a,g)=>a+num(g.saved),0)};
+}
+function goalCard(g){
+  const [,k,c]=gT(g);
+  return `<div class="goal" data-g="${esc(g.id)}">
+    <div class="gh">${ico(c,k)}<input data-gk="name" value="${esc(g.name)}" aria-label="Goal name"><span class="pill" data-go="st"></span><button class="del" data-gx="${esc(g.id)}" aria-label="Delete ${esc(g.name)}">×</button></div>
+    <div class="gm"><svg class="ring" data-go="ring" width="64" height="64" viewBox="0 0 132 132" aria-hidden="true"></svg><div><div class="num" data-go="saved"></div><div class="small muted" data-go="of"></div></div></div>
+    <div class="bar"><b data-go="bar" style="background:${c}"></b></div>
+    <div class="f4">
+      <div><label>Target (€)<input data-gk="target" type="number" inputmode="decimal" min="0" step="100" value="${num(g.target)||''}"></label></div>
+      <div><label>Saved so far (€)<input data-gk="saved" type="number" inputmode="decimal" min="0" step="50" value="${num(g.saved)||''}"></label></div>
+      <div><label>Each month (€)<input data-gk="monthly" type="number" inputmode="decimal" min="0" step="10" value="${g.monthly!==''&&g.monthly!=null?num(g.monthly):''}" data-go="mph"></label></div>
+      <div><label>Target date<input data-gk="date" type="month" min="2026-12" value="${esc(g.date||'')}"></label></div>
+    </div>
+    <div class="small" data-go="txt"></div>
+    <div class="dep"><input data-gdep type="number" inputmode="decimal" min="0" step="10" placeholder="Add money (€)" aria-label="Add money to ${esc(g.name)}"><button class="btn sm" data-gadd="${esc(g.id)}">Add</button></div>
+  </div>`;
+}
+function renderGoal(force){
+  const pr=projection(),GM=goalMonthly(),pct=pr.target?pr.saved/pr.target:0,L=S.goal;
   ring($('#gRing'),pct,'var(--save)');
-  $('#gSaved').textContent=eur(saved);
-  $('#gOf').innerHTML=target?`of <b>${eur(target)}</b> · ${eur(Math.max(0,target-saved))} to go`:'Set a goal below to track progress';
-  $('#gReach').textContent=!target?'No goal yet':pr.reach?(pr.reach===CUR()?'Reached':'Reach it by '+mLabel(pr.reach,1)):'Not reached in 5 years';
-  const keep=(el,v)=>{if(document.activeElement!==el)el.value=v||''};
-  keep($('#gTarget'),target);keep($('#savedIn'),saved);keep($('#gLump'),num(g.lump));keep($('#gLumpM'),g.lumpMonth);
-  const n=pr.pts.length,li=g.lumpMonth?pr.ms.indexOf(g.lumpMonth):-1;
-  svgLine($('#gChart'),[{pts:pr.pts,c:'var(--save)',w:3,fill:1,dot:1}],{n,ymax:Math.max(target,...pr.pts)*1.08,ref:target?[{v:target,c:'var(--acc)',l:eur(target)}]:[],marks:li>0?[{i:li,v:pr.pts[li],c:'var(--acc)',l:'+'+eur(num(g.lump))}]:[],xl:[[0,mLabel(pr.ms[0],1)],[n-1,mLabel(pr.ms[n-1],1)]]});
-  $('#gChart').setAttribute('aria-label',`Saving ${eur(pr.rec)} a month${num(g.lump)?' plus '+eur(num(g.lump))+' in '+mLabel(g.lumpMonth||CUR()):''}: ${target?(pr.reach?'goal reached by '+mLabel(pr.reach):'goal not reached in 5 years'):'no goal set'}`);
-  const A=$('#gArrive');
-  if(num(g.lump)&&g.lumpMonth&&g.lumpMonth<=CUR()&&!g.lumpAdded)A.innerHTML=`<div class="pi" style="margin:12px 0 0;align-items:center;flex-wrap:wrap"><span class="small">Has your <b>${eur(num(g.lump))}</b> arrived? Add it to “Saved so far”.</span><button class="btn pri sm" id="gAddLump">Add to savings</button></div>`;
-  else A.innerHTML=g.lumpAdded&&num(g.lump)?`<p class="small muted" style="margin:10px 0 0">Your ${eur(num(g.lump))} lump sum has been added to your savings.</p>`:'';
+  $('#gSaved').textContent=eur(S.goals.reduce((a,g)=>a+num(g.saved),0));
+  $('#gOf').innerHTML=pr.target?`of <b>${eur(pr.target)}</b> across ${S.goals.filter(g=>!g.done&&num(g.target)).length} goal${S.goals.filter(g=>!g.done&&num(g.target)).length>1?'s':''} · ${eur(Math.max(0,pr.target-pr.saved))} to go`:'Set a target on a goal below';
+  $('#gReach').textContent=!pr.target?'No targets yet':pr.reach?(pr.reach===CUR()?'All reached':'All by '+mLabel(pr.reach,1)):'Over 5 years';
+  $('#gAssign').innerHTML=GM.over?`<span style="color:var(--warn)">Goals ask for ${eur(GM.fs)} a month but you save ${eur(GM.rec)}. Lower a goal’s monthly amount or raise your savings.</span>`:`Monthly savings of <b>${eur(GM.rec)}</b> ${GM.autoN?'shared between your goals':'assigned to goals'}${GM.rec-GM.fs>0&&!GM.autoN&&GM.fs?' · '+eur(GM.rec-GM.fs)+' unassigned':''}.`;
+  const n=pr.pts.length,li=L.lumpMonth&&!L.lumpAdded?pr.ms.indexOf(L.lumpMonth):-1;
+  svgLine($('#gChart'),[{pts:pr.pts,c:'var(--save)',w:3,fill:1,dot:1}],{n,ymax:Math.max(pr.target,...pr.pts,10)*1.08,ref:pr.target?[{v:pr.target,c:'var(--acc)',l:eur(pr.target)}]:[],marks:li>0?[{i:li,v:pr.pts[li],c:'var(--acc)',l:'+'+eur(num(L.lump))}]:[],xl:[[0,mLabel(pr.ms[0],1)],[n-1,mLabel(pr.ms[n-1],1)]]});
+  $('#gChart').setAttribute('aria-label',`Saving ${eur(pr.rec)} a month: ${pr.target?(pr.reach?'all goals reached by '+mLabel(pr.reach):'goals not reached in 5 years'):'no targets set'}`);
+  const box=$('#goalList'),act=S.goals.filter(g=>!g.done);
+  if(force||!box.contains(document.activeElement)||act.length!==box.querySelectorAll('.goal').length)box.innerHTML=act.length?act.map(goalCard).join(''):'<p class="small muted" style="margin:0">No goals yet. Tap <b>+ Add goal</b>.</p>';
+  act.forEach(g=>{
+    const el=box.querySelector(`[data-g="${CSS.escape(g.id)}"]`);if(!el)return;
+    const t=num(g.target),sv=num(g.saved),p2=t?Math.min(1,sv/t):0,m=GM.out[g.id]||0,[,,c]=gT(g);
+    ring(el.querySelector('[data-go="ring"]'),p2,c);
+    el.querySelector('[data-go="saved"]').textContent=eur(sv);
+    el.querySelector('[data-go="of"]').textContent=t?'of '+eur(t)+' · '+Math.round(p2*100)+'%':'No target yet';
+    el.querySelector('[data-go="bar"]').style.width=p2*100+'%';
+    const mi=el.querySelector('[data-go="mph"]');mi.placeholder='auto '+eur(m);
+    const st=el.querySelector('[data-go="st"]'),tx=el.querySelector('[data-go="txt"]');
+    if(t&&sv>=t){st.textContent='Reached';st.className='pill good';tx.innerHTML=`<b style="color:var(--good)">Goal reached.</b> <button class="btn sm" data-gdone="${esc(g.id)}">Mark as done</button>`;return}
+    const reach=t?goalProj(g,m):null,lg=lumpGoal(),lumpNote=lg&&lg.id===g.id&&num(L.lump)&&!L.lumpAdded&&L.lumpMonth?` (includes your ${eur(num(L.lump))} lump sum)`:'';
+    if(!t){st.textContent='';st.className='pill';tx.textContent='Add a target to see when you’ll reach it.';return}
+    if(g.date){const ml=Math.max(1,mDiff(CUR(),g.date)),need=Math.max(0,(t-sv-(lumpNote?num(L.lump):0))/ml),okd=reach&&reach<=g.date;
+      st.textContent=okd?'On track':'Behind';st.className='pill '+(okd?'good':'bad');
+      tx.innerHTML=okd?`On track for <b>${esc(mLabel(reach))}</b>, before your ${esc(mLabel(g.date,1))} date${lumpNote}.`:`To reach it by <b>${esc(mLabel(g.date))}</b> you need about <b>${eur(need)}</b> a month${m?`; you’re putting in ${eur(m)}`:''}${lumpNote}.`;
+    }else{st.textContent=reach?mLabel(reach,1):'';st.className='pill';tx.innerHTML=m||lumpNote?(reach?`At ${eur(m)} a month you’ll reach it by <b>${esc(mLabel(reach))}</b>${lumpNote}.`:'Not reached within 10 years at this rate.'):'Nothing going in each month yet. Set an amount or raise your savings.'}
+  });
+  const dn=S.goals.filter(g=>g.done);
+  $('#goalsDone').innerHTML=dn.length?`<div class="sec" style="margin:14px 2px 6px">Reached</div><div class="list">${dn.map(g=>`<div class="it">${ico(gT(g)[2],gT(g)[1])}<div class="grow"><div class="t1">${esc(g.name)}</div><div class="t2">${eur(num(g.saved))} saved</div></div><button class="btn sm" data-gundo="${esc(g.id)}">Reopen</button></div>`).join('')}</div>`:'';
+  const sel=$('#gLumpTo');if(document.activeElement!==sel){sel.innerHTML=act.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');const lg=lumpGoal();if(lg)sel.value=lg.id}
+  const keep=(el,v)=>{if(document.activeElement!==el)el.value=v||''};keep($('#gLump'),num(L.lump));keep($('#gLumpM'),L.lumpMonth);
+  const A=$('#gArrive'),lg=lumpGoal();
+  if(num(L.lump)&&L.lumpMonth&&L.lumpMonth<=CUR()&&!L.lumpAdded)A.innerHTML=`<div class="pi" style="margin:12px 0 0;align-items:center;flex-wrap:wrap"><span class="small">Has your <b>${eur(num(L.lump))}</b> arrived? Add it to ${lg?'<b>'+esc(lg.name)+'</b>':'your savings'}.</span><button class="btn pri sm" id="gAddLump">Add to goal</button></div>`;
+  else A.innerHTML=L.lumpAdded&&num(L.lump)?`<p class="small muted" style="margin:10px 0 0">Your ${eur(num(L.lump))} lump sum has been added.</p>`:'';
   renderLumpPlan();
+}
+function renderGoalTypes(){$('#gTypes').innerHTML=Object.entries(GOALT).map(([k,[n,i,c]])=>`<button type="button" data-gt="${k}">${ico(c,i)}${n}</button>`).join('')}
+function addGoal(type,name){
+  const [n]=GOALT[type]||GOALT.custom,p=plan(CUR());
+  const g={id:uid(),type,name:name||n,target:type==='emergency'?Math.ceil(6*(fixedTotal(CUR())+p.T.v)/500)*500:0,saved:0,monthly:'',date:'',done:false};
+  S.goals.push(g);saveSettings();$('#gAddBox').hidden=true;$('#gAddBtn').setAttribute('aria-expanded','false');$('#gCustom').hidden=true;$('#gCustomName').value='';
+  renderGoal(true);renderGoalMini();renderOnboard();
+  setTimeout(()=>{const el=document.querySelector(`[data-g="${CSS.escape(g.id)}"] [data-gk="target"]`);if(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}},60);
+  toast(g.name+' added');
 }
 const PRODUCTS={
  memax:{n:'MeDirect MeMax',bank:'MeDirect',r:2,rt:'2%',a:'Instant access · variable rate · up to €4,000 a month in',risk:'low',good:'Emergency fund and flexible savings',url:'https://www.medirect.com.mt/save/me-max/',cap:4000},
@@ -968,11 +1193,15 @@ function renderSavings(){
     const bike=S.loans.find(l=>!l.done);
     $('#recNotes').innerHTML=`Usual everyday spending is ${eur(p.T.v)}, from ${esc(p.T.src)}. Raising savings uses up the spare money first, then cuts into everyday spending. `+(bike?`When ${esc(bike.name.toLowerCase())} is paid off, its ${eur(num(bike.payment))} a month is freed up for savings.`:'');
   }
-  const ef=6*(fixedTotal(CUR())+p.T.v),have=num(S.saved),pct=ef?Math.min(100,have/ef*100):0,need=Math.max(0,ef-have),cover=(fixedTotal(CUR())+p.T.v)?have/(fixedTotal(CUR())+p.T.v):0;
+  renderSavingsEF();
+  renderGoal();renderLoans();
+}
+function renderSavingsEF(){
+  const p=plan(),eg=S.goals.find(g=>g.type==='emergency'&&!g.done);
+  const ef=eg&&num(eg.target)?num(eg.target):6*(fixedTotal(CUR())+p.T.v),have=eg?num(eg.saved):num(S.saved),pct=ef?Math.min(100,have/ef*100):0,need=Math.max(0,ef-have),cover=(fixedTotal(CUR())+p.T.v)?have/(fixedTotal(CUR())+p.T.v):0;
   $('#efTarget').textContent=eur(ef);$('#efBar').style.width=pct+'%';
   $('#efPill').textContent=cover.toFixed(1)+' months covered';
-  $('#efText').innerHTML=!p.I?'Add your income to plan this.':need<=0?'<b>Done.</b> Your emergency fund is full.':`You have ${eur(have)} (${pct.toFixed(0)}%). ${p.rec?`At ${eur(p.rec)} a month it’s full by <b>${esc(mLabel(addM(CUR(),Math.ceil(need/p.rec))))}</b>${num(S.goal.lump)?' (sooner with your lump sum)':''}.`:'Free up some room to start.'}`;
-  renderGoal();renderLoans();
+  $('#efText').innerHTML=!p.I?'Add your income to plan this.':need<=0?'<b>Done.</b> Your emergency fund is full.':`You have ${eur(have)} (${pct.toFixed(0)}%). ${p.rec?`At ${eur(p.rec)} a month it’s full by <b>${esc(mLabel(addM(CUR(),Math.ceil(need/p.rec))))}</b>${num(S.goal.lump)?' (sooner with your lump sum)':''}.`:'Free up some room to start.'}`+(eg?` <span class="muted">Using your “${esc(eg.name)}” goal.</span>`:` <button class="btn sm" id="efMake" style="margin-top:8px">Make this a goal</button>`);
 }
 
 /* ---------- loans ---------- */
@@ -1035,7 +1264,7 @@ function setStatus(){
 }
 function localLoad(){try{const j=JSON.parse(localStorage.getItem('budget-v1')||'null');if(j){S=migrate(j.S||{});TX=j.TX||{}}}catch{}}
 function localSave(){try{localStorage.setItem('budget-v1',JSON.stringify({S,TX,at:Date.now()}));localOK=true}catch{localOK=false;setStatus()}}
-function start(){localLoad();for(let m=START;m<=CUR();m=addM(m,1))TX[m]=TX[m]||[];ready=true;setStatus();renderChips();renderProducts();renderAll();flushAP()}
+function start(){localLoad();for(let m=START;m<=CUR();m=addM(m,1))TX[m]=TX[m]||[];ready=true;setStatus();renderChips();renderProducts();renderAll();if(isFresh())openWizard();else flushAP()}
 function saveSettings(){clearTimeout(saveT);saveT=setTimeout(localSave,250)}
 const saveMonth=()=>localSave();
 let snackT=0;
@@ -1093,7 +1322,8 @@ document.addEventListener('click',e=>{
   if(ds.del){delTx(ds.m,ds.del);return}
   if(ds.delfx){S.fixed=S.fixed.filter(x=>x.id!==ds.delfx);saveSettings();renderPlan(true);renderOverview();renderSavings();return}
   if(b.id==='gPresetA'||b.id==='gPresetB'){const amt=num(S.goal.lump),ef=Math.min(amt,Math.ceil(6*fixedTotal(CUR())/500)*500);S.goal.slices=b.id==='gPresetA'?[{label:'Emergency fund',p:'memax',amt:ef},{label:'Grow',p:'ftd1',amt:amt-ef}]:[{label:'Emergency fund + savings',p:'memax',amt}];saveSettings();renderLumpPlan(true);return}
-  if(b.id==='gAddLump'){S.saved=num(S.saved)+num(S.goal.lump);S.goal.lumpAdded=true;saveSettings();renderAll();toast('Added '+eur(num(S.goal.lump))+' to your savings',()=>{S.saved=num(S.saved)-num(S.goal.lump);S.goal.lumpAdded=false;saveSettings();renderAll()});return}
+  if(b.id==='gAddLump'){const g=lumpGoal()||(S.goals.push({id:uid(),type:'main',name:'Main goal',target:0,saved:0,monthly:'',date:'',done:false}),S.goals[S.goals.length-1]);const v=num(S.goal.lump);g.saved=num(g.saved)+v;S.goal.lumpAdded=true;S.goal.lumpTo=g.id;syncSaved();saveSettings();renderAll();renderGoal(true);toast('Added '+eur(v)+' to '+g.name,()=>{g.saved=Math.max(0,num(g.saved)-v);S.goal.lumpAdded=false;syncSaved();saveSettings();renderAll();renderGoal(true)});return}
+  if(b.id==='efMake'){addGoal('emergency');return}
   if(b.id==='gAdd'){S.goal.slices.push({label:'New slice',p:'ftd1',amt:0});saveSettings();renderLumpPlan(true);return}
   if(ds.gdel){S.goal.slices.splice(+ds.gdel,1);saveSettings();renderLumpPlan(true);return}
   if(ds.ldone){const l=S.loans.find(x=>x.id===ds.ldone);if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to confirm';return}l.done=true;l.doneAt=CUR();saveSettings();renderAll();renderLoans(true);return}
@@ -1131,8 +1361,27 @@ const setIncome=v=>{S.income=pos(v);saveSettings();renderOverview();renderSaving
 $('#incomeIn').addEventListener('input',e=>setIncome(e.target.value));
 $('#incomeQuickSave').onclick=()=>{if(num($('#incomeQuick').value)>0)setIncome($('#incomeQuick').value)};
 let wasShort=false;$('#rSlider').addEventListener('input',e=>{S.rate=+e.target.value;saveSettings();renderSavings();renderPlan();const sh=plan().short;if(sh&&!wasShort)toast('Not enough funds: you can’t save that much after bills.');wasShort=sh});
-$('#savedIn').addEventListener('input',e=>{S.saved=pos(e.target.value);saveSettings();renderSavings()});
-$('#gTarget').addEventListener('input',e=>{S.goal.target=pos(e.target.value);saveSettings();renderGoal()});
+renderGoalTypes();
+$('#gAddBtn').onclick=()=>{const b=$('#gAddBox');b.hidden=!b.hidden;$('#gAddBtn').setAttribute('aria-expanded',String(!b.hidden))};
+$('#gTypes').addEventListener('click',e=>{const b=e.target.closest('[data-gt]');if(!b)return;if(b.dataset.gt==='custom'){$('#gCustom').hidden=false;$('#gCustomName').focus();return}addGoal(b.dataset.gt)});
+$('#gCustomAdd').onclick=()=>{const n=$('#gCustomName').value.trim();if(!n){$('#gCustomName').focus();toast('Give your goal a name first');return}addGoal('custom',n)};
+$('#gCustomName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#gCustomAdd').click()}});
+$('#goalList').addEventListener('input',e=>{
+  const t=e.target,k=t.dataset.gk;if(!k)return;const g=S.goals.find(x=>x.id===t.closest('.goal').dataset.g);if(!g)return;
+  if(k==='name'||k==='date')g[k]=t.value;else if(k==='monthly')g.monthly=t.value===''?'':pos(t.value);else g[k]=pos(t.value);
+  syncSaved();saveSettings();renderGoal();renderGoalMini();if(k==='saved')renderSavingsEF();
+});
+$('#goalList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.gdep!==undefined){e.preventDefault();e.target.closest('.goal').querySelector('[data-gadd]').click()}});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
+  if(ds.gadd){const g=S.goals.find(x=>x.id===ds.gadd),inp=b.closest('.goal').querySelector('[data-gdep]'),v=pos(inp.value);if(!g||!v){inp.focus();return}
+    g.saved=num(g.saved)+v;inp.value='';syncSaved();saveSettings();renderGoal(true);renderGoalMini();renderSavingsEF();toast('Added '+eur(v)+' to '+g.name,()=>{g.saved=Math.max(0,num(g.saved)-v);syncSaved();saveSettings();renderGoal(true);renderGoalMini();renderSavingsEF()});return}
+  if(ds.gx){const g=S.goals.find(x=>x.id===ds.gx);if(ds.sure!=='1'){b.dataset.sure='1';b.textContent='Delete?';b.style.width='auto';b.style.fontSize='13px';b.style.color='var(--warn)';return}
+    const i=S.goals.indexOf(g);S.goals.splice(i,1);syncSaved();saveSettings();renderGoal(true);renderGoalMini();renderSavingsEF();toast(g.name+' deleted',()=>{S.goals.splice(i,0,g);syncSaved();saveSettings();renderGoal(true);renderGoalMini();renderSavingsEF()});return}
+  if(ds.gdone){const g=S.goals.find(x=>x.id===ds.gdone);g.done=true;saveSettings();renderGoal(true);renderGoalMini();toast('Well done! '+g.name+' reached.');return}
+  if(ds.gundo){const g=S.goals.find(x=>x.id===ds.gundo);g.done=false;saveSettings();renderGoal(true);renderGoalMini();return}
+});
+$('#gLumpTo').addEventListener('change',e=>{S.goal.lumpTo=e.target.value;saveSettings();renderGoal(true)});
 $('#gLump').addEventListener('input',e=>{S.goal.lump=Math.max(0,num(e.target.value));S.goal.lumpAdded=false;saveSettings();renderGoal()});
 $('#gLumpM').addEventListener('input',e=>{S.goal.lumpMonth=e.target.value;saveSettings();renderGoal()});
 $('#gPlan').addEventListener('input',e=>{
