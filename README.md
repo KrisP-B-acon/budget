@@ -29,16 +29,24 @@ The home-screen app keeps its own data, separate from Safari. To move data acros
 ## Apple Pay with your Revolut card
 
 Each Wallet payment is saved in the background by a Shortcuts automation; nothing pops up.
-Open the app and tap **Import** (wallet icon at the top), then **Allow Paste**.
+Open the app and tap the **wallet icon** at the top, then **Allow Paste**. You'll see every payment found:
+new ones are ticked (you can untick or change the category), ones already added are greyed out. Tap **Add**.
 
 Automation (Shortcuts → Automation → + → Transaction / Wallet → your card → Run Immediately → New Blank Automation):
 1. **Text**: `[Shortcut Input → Amount]|[Shortcut Input → Merchant]|[Current Date]` (Current Date format: ISO 8601)
 2. **Append to Text File**: path `Budget/payments.txt`, Make New Line on
-3. **Get File**: Show Document Picker off, path `Budget/payments.txt`
-4. **Copy to Clipboard**
+3. **Copy to Clipboard**: Appended File
+
+Choose Run Immediately and turn off Notify When Run.
 
 Already-imported payments are skipped. The app recognises common Malta shops; new shops appear under
 "New shops to sort", and once you pick a category the app remembers that shop.
+
+## Bills paid after payday
+
+In Plan, set your payday and tap a bill to pick its date on the calendar. Pick a date in the
+following month for bills like a garage fee paid on the 10th after a payday on the 25th:
+they still come out of the earlier month's pay.
 
 ## Updating later
 
